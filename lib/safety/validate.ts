@@ -13,11 +13,11 @@ export function validateInvestigation(result: InvestigationResult, records: Reco
   for (const evidenceId of allEvidence) if (!ids.has(evidenceId)) violations.push(`Unsupported evidence reference: ${evidenceId}`);
   for (const finding of result.findings) for (const fact of finding.facts) {
     const record = [...records.payments, ...records.orders, ...records.webhooks, ...records.refunds, ...records.settlements].find((candidate) => candidate.id === fact.evidenceId) as unknown as Record<string, unknown> | undefined;
-    if (!record || JSON.stringify(readPath(record, fact.field)) !== JSON.stringify(fact.value)) violations.push(`Factual claim does not match ${fact.evidenceId}.${fact.field}`);
+    if (!record || String(readPath(record, fact.field)) !== String(fact.value)) violations.push(`Factual claim does not match ${fact.evidenceId}.${fact.field}`);
   }
   for (const fact of result.rootCause.facts) {
     const record = [...records.payments, ...records.orders, ...records.webhooks, ...records.refunds, ...records.settlements].find((candidate) => candidate.id === fact.evidenceId) as unknown as Record<string, unknown> | undefined;
-    if (!record || JSON.stringify(readPath(record, fact.field)) !== JSON.stringify(fact.value)) violations.push(`Root-cause claim does not match ${fact.evidenceId}.${fact.field}`);
+    if (!record || String(readPath(record, fact.field)) !== String(fact.value)) violations.push(`Root-cause claim does not match ${fact.evidenceId}.${fact.field}`);
   }
   if (result.rootCause.confidence < 0.7 && result.rootCause.uncertainties.length === 0) violations.push("Low-confidence result must state uncertainty");
   const parsed = investigationResultSchema.parse({ ...result, safety: { ...result.safety, safe: violations.length === 0, violations } });

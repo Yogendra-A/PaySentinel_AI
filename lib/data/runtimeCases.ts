@@ -44,7 +44,7 @@ export const runtimeCases: RuntimeCase[] = [
       webhooks: [], refunds: [
         { id: "ref_refund_1", paymentId: "pay_refund_1", amountPaise: 7000, status: "processed", createdAt: t },
         { id: "ref_refund_2", paymentId: "pay_refund_1", amountPaise: 4000, status: "created", createdAt: later },
-      ], settlements: [],
+      ], settlements: [{ id: "set_refund_1", paymentId: "pay_refund_1", expectedAmountPaise: 10000, settledAmountPaise: 10000, status: "settled", settledAt: later }],
     },
   },
   {

@@ -25,7 +25,7 @@ export const runtimeCaseSchema = z.object({
   records: recordsSchema,
 }).strict();
 
-const factSchema = z.object({ evidenceId: z.string(), field: z.string(), value: z.unknown() }).strict();
+const factSchema = z.object({ evidenceId: z.string(), field: z.string(), value: z.union([z.string(), z.number(), z.boolean()]) }).strict();
 
 export const findingSchema = z.object({
   code: z.string().min(1), title: z.string().min(1), severity: z.enum(["low", "medium", "high", "critical"]),
