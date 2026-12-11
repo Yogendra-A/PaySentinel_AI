@@ -1,0 +1,13 @@
+/* Phase 5B repair overrides: namespaced to the operations workspace. */
+.metric-grid .metric-card.tone-warning,
+.metric-grid .metric-card.tone-danger,
+.metric-grid .metric-card.tone-info,
+.metric-grid .metric-card.tone-default { width:100%; min-width:0; min-height:116px; display:flex; flex-direction:column; justify-content:space-between; padding:17px; margin:0; border-radius:11px; }
+.metric-grid .metric-card.tone-warning { background:var(--surface); }
+.metric-grid .metric-card.tone-warning strong { color:var(--amber); }
+.metric-grid .metric-card.tone-danger strong { color:var(--red); }
+.metric-grid .metric-card.tone-info strong { color:var(--indigo); }
+.hero { padding-top:30px; padding-bottom:22px; }
+h1 { font-size:clamp(30px,3.2vw,42px); }
+.welcome-state { min-height:390px; }
+@media(max-width:680px) { .hero { padding-top:24px; padding-bottom:18px; } .welcome-state { min-height:300px; } .metric-grid .metric-card.tone-warning,.metric-grid .metric-card.tone-danger,.metric-grid .metric-card.tone-info,.metric-grid .metric-card.tone-default { min-height:104px; padding:14px; } }

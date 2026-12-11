@@ -24,3 +24,8 @@ export function formatPaise(value: Paise): string {
   assertInteger(value, "paise amount");
   return `₹${(value / 100).toFixed(2)}`;
 }
+
+export function formatPaiseGrouped(value: Paise): string {
+  assertInteger(value, "paise amount");
+  return `₹${new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value / 100)}`;
+}
