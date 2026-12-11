@@ -1,11 +1,63 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { runtimeCases } from "../lib/data/runtimeCases";
+import { formatPaise } from "../lib/money";
+import { detectIncidents } from "../lib/rules/detect";
+import type { ExecutionMode, InvestigationResult, ScenarioId } from "../lib/schemas/investigation";
+
+type Filter = "all" | "critical" | "high" | "medium" | "healthy";
+const severityRank = { critical: 4, high: 3, medium: 2, low: 1 } as const;
+const scenarioLabels: Record<ScenarioId, string> = {
+  "captured-cancelled-order": "Captured payment / cancelled order", "duplicate-payment": "Duplicate payment", "missing-settlement": "Missing settlement", "refund-inconsistency": "Refund inconsistency", "settlement-mismatch": "Settlement amount mismatch", "ambiguous-review": "Ambiguous review", "healthy-payment": "Healthy payment", "healthy-refund": "Healthy refund", "duplicate-webhook-variation": "Duplicate webhook variation", "late-settlement-variation": "Late settlement variation", "partial-refund-variation": "Partial refund variation", "multi-order-healthy": "Multi-order healthy",
+};
+
 export default function Home() {
-  return (
-    <main className="min-h-screen p-8">
-      <p className="text-sm uppercase tracking-[0.2em] text-cyan-300">Independent prototype</p>
-      <h1 className="mt-3 text-4xl font-semibold">PaySentinel AI</h1>
-      <p className="mt-4 max-w-2xl text-slate-300">
-        Phase 1 foundation: validated synthetic payment records and deterministic incident detection.
-      </p>
-    </main>
-  );
+  const [filter, setFilter] = useState<Filter>("all");
+  const [selectedId, setSelectedId] = useState<ScenarioId | null>(null);
+  const [mode, setMode] = useState<ExecutionMode>("rules-only");
+  const [result, setResult] = useState<InvestigationResult | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [approval, setApproval] = useState<string | null>(null);
+  const queue = useMemo(() => runtimeCases.map((item) => {
+    const findings = detectIncidents(item.caseId, item.records).findings;
+    const highest = findings.reduce<"critical" | "high" | "medium" | "low">((current, finding) => severityRank[finding.severity] > severityRank[current] ? finding.severity : current, "low");
+    return { ...item, findings, severity: findings.length ? highest : "healthy" as const, exposurePaise: findings.reduce((sum, finding) => sum + finding.exposurePaise, 0) };
+  }), []);
+  const filteredQueue = queue.filter((item) => filter === "all" || item.severity === filter);
+  const incidentCount = queue.filter((item) => item.findings.length).length;
+  const exposurePaise = queue.reduce((sum, item) => sum + item.exposurePaise, 0);
+  const healthyCount = queue.length - incidentCount;
+
+  async function investigate(scenarioId: ScenarioId = selectedId || "captured-cancelled-order") {
+    setSelectedId(scenarioId); setLoading(true); setError(null); setApproval(null);
+    try {
+      const response = await fetch("/api/investigate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ scenarioId, mode }) });
+      const payload = await response.json(); if (!response.ok) throw new Error(payload.error || "Investigation failed"); setResult(payload);
+    } catch (caught) { setError(caught instanceof Error ? caught.message : "Investigation failed"); setResult(null); } finally { setLoading(false); }
+  }
+  async function approve(actionId: string) {
+    if (!result) return; setApproval("Approving simulated action…");
+    try { const response = await fetch("/api/approve-resolution", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ scenarioId: result.scenarioId, actionId, investigation: result }) }); const payload = await response.json(); if (!response.ok) throw new Error(payload.error || "Approval failed"); setApproval(payload.message); } catch (caught) { setApproval(caught instanceof Error ? caught.message : "Approval failed"); }
+  }
+  const selected = queue.find((item) => item.caseId === selectedId);
+  return <main className="shell">
+    <header className="topbar"><div className="brand"><span className="brand-mark">PS</span><div><span className="eyebrow">Independent prototype</span><strong>PaySentinel AI</strong></div></div><div className="topbar-meta"><span className="status-dot" /> Synthetic operations workspace <a href="/evaluation">Evaluation</a></div></header>
+    <section className="hero"><div><span className="eyebrow accent">Payment operations intelligence</span><h1>Turn payment anomalies into <span>evidence-backed decisions.</span></h1><p>Correlate payments, orders, webhooks, refunds and settlements in one read-only investigation workspace.</p></div><div className="hero-note"><span className="note-icon">i</span><div><strong>Simulation only</strong><p>No real transactions, refunds or customer data are used.</p></div></div></section>
+    <section className="metric-grid" aria-label="Dataset metrics"><Metric label="Cases monitored" value={queue.length.toString()} detail="Fixed synthetic corpus" /><Metric label="Detected incidents" value={incidentCount.toString()} detail={`${healthyCount} healthy / variation cases`} tone="warning" /><Metric label="Financial exposure" value={formatPaise(exposurePaise)} detail="Derived from rule findings" tone="danger" /><Metric label="Investigation mode" value={mode === "rules-only" ? "Rules-only" : mode === "live-ai" ? "Live AI" : "Fallback"} detail="Selected for next run" tone="info" /></section>
+    <div className="workspace-grid"><section className="panel queue-panel"><div className="panel-heading"><div><span className="eyebrow">Operations queue</span><h2>Investigate an incident</h2></div><span className="count-pill">{filteredQueue.length} shown</span></div><div className="filters" role="group" aria-label="Severity filters">{(["all", "critical", "high", "medium", "healthy"] as Filter[]).map((value) => <button key={value} className={filter === value ? "filter active" : "filter"} onClick={() => setFilter(value)}>{value}</button>)}</div><div className="queue-list">{filteredQueue.length === 0 ? <EmptyState text="No cases match this filter." /> : filteredQueue.map((item) => <button key={item.caseId} className={selectedId === item.caseId ? "queue-item selected" : "queue-item"} onClick={() => { setSelectedId(item.caseId); setResult(null); setError(null); }}><span className={`severity ${item.severity}`}>{item.severity === "healthy" ? "OK" : item.severity.slice(0, 1).toUpperCase()}</span><span className="queue-copy"><strong>{scenarioLabels[item.caseId]}</strong><small>{item.caseId} · {item.findings.length ? `${item.findings.length} finding${item.findings.length > 1 ? "s" : ""}` : "No anomaly detected"}</small></span><span className="queue-amount">{item.exposurePaise ? formatPaise(item.exposurePaise) : "—"}</span></button>)}</div></section>
+      <section className="panel investigation-panel">{!selectedId ? <div className="welcome-state"><div className="welcome-icon">↗</div><span className="eyebrow accent">Guided start</span><h2>Choose a case to begin</h2><p>Start with the captured-payment inconsistency to see the full evidence-to-action workflow.</p><button className="primary" onClick={() => investigate("captured-cancelled-order")}>Start guided investigation <span>→</span></button><p className="tiny">You can switch execution mode before running.</p></div> : <><div className="investigation-header"><div><span className="eyebrow">Investigation workspace</span><h2>{scenarioLabels[selectedId]}</h2><p className="muted">{selectedId} · {selected?.findings.length ? "Deterministic signal detected" : "Healthy or variation case"}</p></div><div className="mode-control"><label htmlFor="mode">Execution mode</label><select id="mode" value={mode} onChange={(event) => setMode(event.target.value as ExecutionMode)}><option value="rules-only">Rules-only</option><option value="live-ai">Live AI</option><option value="deterministic-fallback">Deterministic fallback</option></select></div></div><div className="run-row"><button className="primary" disabled={loading} onClick={() => investigate()}>{loading ? "Investigating…" : "Run investigation"}<span>→</span></button>{result && <span className={`mode-badge ${result.executionMode}`}><span className="status-dot" /> {result.executionMode}</span>}</div>{error && <div className="alert error"><strong>Investigation unavailable</strong><span>{error}</span><button onClick={() => investigate()}>Retry</button></div>}{!result && !loading && !error && <EmptyState text="Run the investigation to load evidence and recommendations." />}{loading && <LoadingState />}{result && <InvestigationResultView result={result} onApprove={approve} approval={approval} />}</>}</section></div>
+    <footer className="footer"><span>PaySentinel AI is an independent prototype and is not an official Razorpay product.</span><span>Read-only evidence · simulated actions · synthetic data</span></footer>
+  </main>;
 }
+
+function Metric({ label, value, detail, tone = "default" }: { label: string; value: string; detail: string; tone?: string }) { return <div className={`metric-card ${tone}`}><span>{label}</span><strong>{value}</strong><small>{detail}</small></div>; }
+function EmptyState({ text }: { text: string }) { return <div className="empty-state"><span>◎</span><p>{text}</p></div>; }
+function LoadingState() { return <div className="loading-state"><div className="spinner" /><div><strong>Correlating evidence</strong><p>Reading payment, order, webhook, refund and settlement records…</p></div></div>; }
+
+function InvestigationResultView({ result, onApprove, approval }: { result: InvestigationResult; onApprove: (actionId: string) => void; approval: string | null }) {
+  return <div className="result-stack"><div className="result-summary"><div><span className="eyebrow">Exposure under review</span><strong>{formatPaise(result.findings.reduce((sum, finding) => sum + finding.exposurePaise, 0))}</strong></div><a className="secondary" href={`/api/report?scenarioId=${result.scenarioId}&mode=${result.executionMode}`}>Download report ↓</a></div><div className="result-grid"><PanelBlock title="Root-cause analysis" eyebrow="Assessment"><div className="root-cause"><span className="cause-tag">{result.rootCause.category.replaceAll("_", " ")}</span><p>{result.rootCause.summary}</p><div className="confidence"><span>Confidence</span><strong>{Math.round(result.rootCause.confidence * 100)}%</strong><div className="confidence-bar"><i style={{ width: `${result.rootCause.confidence * 100}%` }} /></div></div></div></PanelBlock><PanelBlock title="Safety & uncertainty" eyebrow="Guardrails"><div className="safety-list"><p><span className="check">✓</span> Human approval required</p><p><span className="check">✓</span> Financial actions simulated only</p>{(result.safety.uncertainty.length ? result.safety.uncertainty : ["No additional uncertainty recorded."]).map((item) => <p key={item}><span className="warning">!</span> {item}</p>)}</div></PanelBlock></div><PanelBlock title="Evidence timeline" eyebrow={`${result.timeline.length} events`}><div className="timeline">{result.timeline.length ? result.timeline.map((event) => <div className="timeline-item" key={`${event.timestamp}-${event.label}`}><span className="timeline-dot" /><div><small>{new Date(event.timestamp).toLocaleString()}</small><strong>{event.label}</strong><div className="evidence-chips">{event.evidenceIds.map((id) => <code key={id}>{id}</code>)}</div></div></div>) : <EmptyState text="No timeline events returned." />}</div></PanelBlock><div className="result-grid"><PanelBlock title="Findings" eyebrow={`${result.findings.length} detected`}>{result.findings.length ? result.findings.map((finding) => <div className="finding" key={`${finding.code}-${finding.summary}`}><div className="finding-top"><span className={`severity ${finding.severity}`}>{finding.severity}</span><strong>{finding.title}</strong><span className="finding-exposure">{formatPaise(finding.exposurePaise)}</span></div><p>{finding.summary}</p><div className="evidence-chips">{finding.evidenceIds.map((id) => <code key={id}>{id}</code>)}</div></div>) : <EmptyState text="No deterministic anomaly found in this case." />}</PanelBlock><PanelBlock title="Execution trace" eyebrow={`${result.trace.length} steps`}><div className="trace">{result.trace.map((step) => <div className="trace-row" key={`${step.step}-${step.tool}`}><span>{String(step.step).padStart(2, "0")}</span><strong>{step.tool.replaceAll("_", " ")}</strong><em>{step.outcome}</em></div>)}</div></PanelBlock></div><PanelBlock title="Recommended actions" eyebrow="Human-in-the-loop"><div className="actions">{result.recommendedActions.map((action) => <div className="action-row" key={action.id}><div><strong>{action.label}</strong><p>{action.rationale}</p><div className="evidence-chips">{action.evidenceIds.map((id) => <code key={id}>{id}</code>)}</div></div><button className="secondary" onClick={() => onApprove(action.id)}>Approve simulation</button></div>)}</div>{approval && <div className="approval-note">{approval}</div>}</PanelBlock></div>;
+}
+
+function PanelBlock({ title, eyebrow, children }: { title: string; eyebrow: string; children: React.ReactNode }) { return <section className="subpanel"><div className="subpanel-heading"><div><span className="eyebrow">{eyebrow}</span><h3>{title}</h3></div></div>{children}</section>; }
