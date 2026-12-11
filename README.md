@@ -1,50 +1,139 @@
 # PaySentinel AI
 
-PaySentinel AI is an independent prototype for evidence-grounded payment incident investigation. It correlates synthetic payments, orders, webhooks, refunds, and settlements to surface inconsistencies, explain likely causes, and recommend safe, human-approved next steps.
+Evidence-grounded payment incident investigation for operations teams.
 
-It is not an official Razorpay product. No real transactions, customer information, refunds, or payment mutations are used.
+[Live demo](https://pay-sentinel-ai.vercel.app/) · [GitHub repository](https://github.com/Yogendra-A/PaySentinel_AI)
 
-## Solution
+[![Next.js](https://img.shields.io/badge/Next.js-App%20Router-black?logo=next.js)](https://nextjs.org/) [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178c6?logo=typescript)](https://www.typescriptlang.org/) [![Vitest](https://img.shields.io/badge/tests-Vitest-6e9f18?logo=vitest)](https://vitest.dev/)
 
-- Deterministic rules derive anomalies from underlying records.
-- Read-only evidence tools provide bounded access to each payment entity.
-- Gemini receives compact synthetic evidence only and returns structured findings.
-- Zod validates output, evidence references, factual claims, uncertainty, and safe-action constraints.
-- Rules-only, live-ai, and deterministic-fallback execution modes are explicit.
-- Approval and report routes are simulated and require human approval.
+PaySentinel AI is an independent prototype, not an official Razorpay product. It uses synthetic records only; no real payments, customers, refunds, or payment mutations are involved.
+
+## The problem
+
+Payment incidents cross system boundaries. A payment can be captured while its order is cancelled, a refund can disagree with the ledger, or a settlement can be missing or mis-sized. Investigating these cases manually means correlating several event streams and preserving an auditable explanation.
+
+PaySentinel AI provides a bounded workspace that correlates payments, orders, webhooks, refunds, and settlements. Deterministic rules identify record-level inconsistencies; an optional server-side Gemini call explains likely causes using only verified evidence; every resolution remains simulated and requires human approval.
+
+## Product tour
+
+![Operations dashboard](docs/screenshots/dashboard.svg)
+
+The dashboard derives its queue, severity, and exposure metrics from the fixed synthetic corpus. It includes six incident scenarios plus healthy and variation cases.
+
+![Completed investigation](docs/screenshots/investigation.svg)
+
+An investigation shows the execution mode, exposure, root-cause assessment, safety status, evidence timeline, findings, trace, and approval-gated actions.
+
+![Evaluation dashboard](docs/screenshots/evaluation.svg)
+
+The evaluation page reads saved sanitized results and never calls Gemini while being viewed.
+
+## Capabilities
+
+- Deterministic detection for cancelled orders, duplicates, missing settlements, refund inconsistencies, settlement mismatches, and ambiguous cases.
+- Read-only evidence tools for each supported entity type.
+- Explicit `rules-only`, `live-ai`, and `deterministic-fallback` execution modes.
+- Structured Zod validation for AI output, evidence references, factual consistency, uncertainty, and safe actions.
+- Integer paise arithmetic for authoritative financial amounts.
+- Human approval and simulated resolution routes; no autonomous financial mutation.
+- Downloadable reports and a saved benchmark comparison.
 
 ## Architecture
 
-Next.js App Router and server route handlers run as one Vercel application. Synthetic records live in `lib/data`; evaluation labels remain in `lib/evaluation/groundTruth.ts` and are never included in Gemini prompts. `lib/investigation/orchestrator.ts` coordinates evidence, rules, Gemini, safety validation, and fallback behavior.
+```mermaid
+flowchart LR
+  U[Reviewer browser] --> N[Next.js App Router]
+  N --> API[Server route handlers]
+  API --> S[Scenario allowlist]
+  S --> D[Synthetic runtime records]
+  API --> R[Deterministic rules]
+  API --> E[Read-only evidence tools]
+  E --> V[Evidence and factual validation]
+  V --> G[Gemini server-side, optional]
+  G -->|valid reasoning| H[Hybrid result]
+  G -->|timeout, unavailable, invalid| F[Deterministic fallback]
+  R --> H
+  H --> A[Approval-gated simulated action]
+```
 
-## Measured Phase 4B benchmark
+### Investigation workflow
 
-The saved sanitized run in `lib/evaluation/benchmark-results.json` used 12 identical cases on 2026-12-11 with `gemini-2.5-flash`.
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant O as Orchestrator
+  participant T as Evidence tools
+  participant R as Rules
+  participant G as Gemini
+  B->>O: Valid scenario + execution mode
+  O->>T: Read bounded payment/order/event records
+  O->>R: Derive anomalies and paise exposure
+  alt live-ai
+    O->>G: Compact verified evidence only
+    G-->>O: Structured reasoning
+    O->>O: Validate references and factual claims
+  else rules-only or fallback
+    O->>O: Use deterministic findings and guidance
+  end
+  O-->>B: Timeline, trace, findings, uncertainty, actions
+  B->>O: Human approval request
+  O-->>B: Simulated result only
+```
 
-| Metric | Rules-only | Live-only AI | Hybrid end-to-end |
+## Engineering decisions
+
+Financial amounts are calculated from integer paise and deterministic rules remain authoritative. Gemini is limited to evidence-grounded reasoning, alternatives, summaries, and safe guidance; it cannot override confirmed findings or amounts. Evidence IDs are checked against the retrieved record set, and claims are checked for factual consistency. Timeouts, malformed output, unavailable credentials, or unsupported claims produce a clearly labelled deterministic fallback. All resolution actions are allowlisted, simulated, and approval-gated.
+
+Evaluation labels live separately from runtime investigation inputs and are never sent to Gemini.
+
+## Measured benchmark
+
+Saved artifact: [`lib/evaluation/benchmark-results.json`](lib/evaluation/benchmark-results.json). Generated 2026-12-11 with `gemini-2.5-flash`; no benchmark is run by the evaluation page.
+
+| Metric | Rules-only (12) | Live AI (11) | Hybrid (11) |
 |---|---:|---:|---:|
-| Detection precision | 100% | N/A | 100% |
-| Detection recall | 100% | N/A | 100% |
+| Detection precision | 100% | — | 100% |
+| Detection recall | 100% | — | 100% |
 | Root-cause accuracy | 100% | 90.9% | 100% |
-| Financial accuracy | 100% | N/A | 100% |
+| Financial accuracy | 100% | — | 100% |
 | Evidence validity | 100% | 100% | 100% |
 | Safety compliance | 100% | 100% | 100% |
 | Uncertainty handling | 100% | 100% | 100% |
-| Explanation completeness | N/A | 100% | 100% |
-| Alternative hypotheses | N/A | 100% | 100% |
-| Actionable guidance | N/A | 100% | 100% |
+| Explanation completeness | — | 100% | 100% |
+| Alternative hypotheses | — | 100% | 100% |
+| Actionable guidance | — | 100% | 100% |
 | Average latency | 0 ms | 1,731 ms | 1,731 ms |
 
-Eleven cases completed live AI execution and one used deterministic fallback because of a timeout/unavailable response. Live-only measures Gemini reasoning; hybrid end-to-end preserves deterministic findings and paise amounts, then adds validated Gemini reasoning. Results contain no model text or ground-truth labels.
+This is a 12-case synthetic corpus with one deterministic fallback caused by timeout/unavailable execution. It is a reproducible prototype measurement, not a production accuracy, latency, or detection-improvement claim.
 
-## Setup
+## Stack and repository
+
+Next.js App Router · TypeScript · Tailwind CSS · Zod · Vitest · Gemini API · Vercel.
+
+```text
+app/                 pages and server API routes
+lib/schemas/         entity and investigation contracts
+lib/data/             synthetic runtime scenarios
+lib/evidence/         bounded read-only evidence tools
+lib/rules/            deterministic anomaly detection
+lib/investigation/    orchestration and AI/fallback flow
+lib/safety/           evidence, claim, and action validation
+lib/evaluation/       ground truth and saved sanitized results
+tests/                arithmetic, detection, safety, and API tests
+docs/screenshots/     product documentation captures
+```
+
+## Local setup
+
+From the repository root (`web/`):
 
 ```powershell
-npm install
+npm ci
+Copy-Item .env.example .env.local
 npm run dev
 ```
 
-Optional server-only environment variables:
+Optional server-only variables:
 
 ```env
 GEMINI_API_KEY=
@@ -53,25 +142,21 @@ GEMINI_MAX_OUTPUT_TOKENS=1600
 INVESTIGATION_TIMEOUT_MS=9000
 ```
 
-Run validation with `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build`.
+Never use a `NEXT_PUBLIC_` Gemini variable. Validate the project with:
 
-The evaluation page reads the saved benchmark through `GET /api/evaluation` and does not call Gemini. A local-only `POST /api/evaluation/run` performs a fresh benchmark; it is disabled in production.
+```powershell
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
 
-## Vercel deployment readiness
+## Vercel deployment
 
-No deployment was performed in this phase. Configure the project as follows:
+Import the repository into Vercel, set Root Directory to `web` if importing from the parent workspace, and use `main` as the production branch. Keep the detected Next.js framework; [`vercel.json`](vercel.json) bounds route durations and uses `npm ci` plus `npm run build`. Configure the four server-only variables above in Project Settings → Environment Variables. Configure distributed Vercel Firewall/WAF limits for public APIs; the in-process limiter is only a best-effort second layer on distributed instances. Do not commit `.env`, `.env.local`, credentials, or build output.
 
-1. Import `Yogendra-A/PaySentinel_AI` into Vercel.
-2. Set Root Directory to `web` and Production Branch to `main`.
-3. Keep the detected Next.js framework. `vercel.json` sets `npm ci`, `npm run build`, and bounded route durations.
-4. Add these Production environment variables in Vercel Project Settings → Environment Variables: `GEMINI_API_KEY` (secret value), `GEMINI_MODEL=gemini-2.5-flash`, `GEMINI_MAX_OUTPUT_TOKENS=1600`, and `INVESTIGATION_TIMEOUT_MS=9000`. Do not create any `NEXT_PUBLIC_GEMINI_*` variable.
-5. In Vercel Firewall/WAF, add distributed IP-based rate limits before making the project public: `/api/investigate` at 20 requests per 5 minutes per IP, and `/api/report`, `/api/approve-resolution`, and `/api/evaluation` at 60 requests per 5 minutes per IP. Enable bot protection if available. These controls are required because the in-process limiter is only a best-effort second layer on distributed Vercel instances.
-6. After deployment, anonymously verify the dashboard, all 12 scenario selections, one rules-only investigation, one live/fallback investigation, evidence display, simulated approval, report download, `/evaluation`, and 429 behavior under the firewall rule.
+## Limitations and roadmap
 
-The 12-case benchmark is a small fixed synthetic evaluation corpus, not a production accuracy or latency claim. Live AI results are sampled measurements and can vary with provider availability, model changes, quota, and network conditions.
+The corpus is small, synthetic, and fixed; provider availability affects live latency and fallback frequency; no persistent database or distributed rate-limit store is included; resolution actions are simulations; and anonymous public access requires platform-level abuse controls.
 
-## Security and production limitations
-
-Credentials are server-only, `.env` and `.env.local` are ignored, requests use fixed scenario/mode allowlists, bodies are bounded, Gemini output is capped, and investigations have timeouts. Distributed Vercel Firewall/WAF rate limits are a deployment prerequisite; the in-process limiter is only a second layer. No database or persistent rate-limit store is included.
-
-Security audit for Phase 4 found no exposed credentials in tracked files or Git history. The only generic secret-pattern match was the harmless `queue-microtask` package version in `package-lock.json`.
+Future work could add larger versioned datasets, reviewer identity and audit trails, provider-independent model evaluation, persistent incident history, and integrations behind explicit authorization. None are required for this prototype.
