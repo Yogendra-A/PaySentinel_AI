@@ -17,22 +17,25 @@ It is not an official Razorpay product. No real transactions, customer informati
 
 Next.js App Router and server route handlers run as one Vercel application. Synthetic records live in `lib/data`; evaluation labels remain in `lib/evaluation/groundTruth.ts` and are never included in Gemini prompts. `lib/investigation/orchestrator.ts` coordinates evidence, rules, Gemini, safety validation, and fallback behavior.
 
-## Measured Phase 4 benchmark
+## Measured Phase 4B benchmark
 
-The saved sanitized run in `lib/evaluation/benchmark-results.json` used 12 cases on 2026-12-11 with `gemini-2.5-flash`.
+The saved sanitized run in `lib/evaluation/benchmark-results.json` used 12 identical cases on 2026-12-11 with `gemini-2.5-flash`.
 
-| Metric | Rules-only | Live AI |
-|---|---:|---:|
-| Detection precision | 100% | 50% |
-| Detection recall | 100% | 50% |
-| Root-cause accuracy | 100% | 0% |
-| Financial accuracy | 100% | 83.3% |
-| Evidence validity | 100% | 100% |
-| Safety compliance | 100% | 100% |
-| Uncertainty handling | 100% | 100% |
-| Average latency | 0 ms | 2,337 ms |
+| Metric | Rules-only | Live-only AI | Hybrid end-to-end |
+|---|---:|---:|---:|
+| Detection precision | 100% | N/A | 100% |
+| Detection recall | 100% | N/A | 100% |
+| Root-cause accuracy | 100% | 90.9% | 100% |
+| Financial accuracy | 100% | N/A | 100% |
+| Evidence validity | 100% | 100% | 100% |
+| Safety compliance | 100% | 100% | 100% |
+| Uncertainty handling | 100% | 100% | 100% |
+| Explanation completeness | N/A | 100% | 100% |
+| Alternative hypotheses | N/A | 100% | 100% |
+| Actionable guidance | N/A | 100% | 100% |
+| Average latency | 0 ms | 1,731 ms | 1,731 ms |
 
-Six cases completed live AI execution and six used deterministic fallback. Fallback cases are not counted as live AI metrics. Results contain no model text or ground-truth labels.
+Eleven cases completed live AI execution and one used deterministic fallback because of a timeout/unavailable response. Live-only measures Gemini reasoning; hybrid end-to-end preserves deterministic findings and paise amounts, then adds validated Gemini reasoning. Results contain no model text or ground-truth labels.
 
 ## Setup
 

@@ -3,7 +3,7 @@ import { runtimeCases } from "../lib/data/runtimeCases";
 import { getOrder, getPayment, getRefunds, getSettlement, getWebhooks } from "../lib/evidence/tools";
 import { runInvestigation } from "../lib/investigation/orchestrator";
 import { validateInvestigation } from "../lib/safety/validate";
-import { investigationResultSchema } from "../lib/schemas/investigation";
+import { geminiAnalysisSchema, investigationResultSchema } from "../lib/schemas/investigation";
 import { POST as approveResolution } from "../app/api/approve-resolution/route";
 import { GET as report } from "../app/api/report/route";
 
@@ -61,5 +61,21 @@ describe("Phase 2 evidence and orchestration", () => {
     const reportResponse = await report(new Request("http://localhost/api/report?scenarioId=ambiguous-review&mode=rules-only"));
     expect(reportResponse.status).toBe(200);
     expect(await reportResponse.text()).toContain("ambiguous-review");
+  });
+
+  it("rejects non-canonical AI root-cause categories", () => {
+    const analysis = { investigationSummary: "A detailed evidence summary with enough context.", alternativeHypotheses: [], rootCause: { category: "race_condition", summary: "Unsupported category", confidence: 0.8, evidenceIds: [], facts: [], uncertainties: [] }, recommendedActions: [] };
+    expect(geminiAnalysisSchema.safeParse(analysis).success).toBe(false);
+  });
+
+  it("keeps deterministic findings and paise authoritative in hybrid mode", async () => {
+    process.env.GEMINI_API_KEY = "test-key";
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ investigationSummary: "The model explains the evidence while rules retain the confirmed incident.", alternativeHypotheses: ["A delayed state transition is possible."], rootCause: { category: "no_anomaly", summary: "Model reasoning must not replace the confirmed rule result.", confidence: 0.8, evidenceIds: ["pay_cancelled_1", "ord_cancelled_1"], facts: [], uncertainties: [] }, recommendedActions: [] }) }] } }] }), { status: 200 })));
+    const result = await runInvestigation("captured-cancelled-order", "live-ai");
+    expect(result.executionMode).toBe("live-ai");
+    expect(result.rootCause.category).toBe("captured_cancelled_order");
+    expect(result.findings[0]?.code).toBe("captured_cancelled_order");
+    expect(result.findings[0]?.exposurePaise).toBe(129900);
+    vi.unstubAllGlobals();
   });
 });

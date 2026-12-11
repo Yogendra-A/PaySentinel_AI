@@ -1,31 +1,24 @@
 {
   "status": "completed",
-  "generatedAt": "2026-12-11T07:14:04.624Z",
+  "generatedAt": "2026-12-11T07:26:03.560Z",
   "model": "gemini-2.5-flash",
   "corpusSize": 12,
-  "rulesOnly": {
-    "cases": 12,
-    "metrics": { "precision": 1, "recall": 1, "rootCauseAccuracy": 1, "financialAccuracy": 1, "evidenceValidity": 1, "safetyCompliance": 1, "uncertaintyHandling": 1 },
-    "averageLatencyMs": 0
-  },
-  "liveAi": {
-    "cases": 6,
-    "metrics": { "precision": 0.5, "recall": 0.5, "rootCauseAccuracy": 0, "financialAccuracy": 0.8333333333333334, "evidenceValidity": 1, "safetyCompliance": 1, "uncertaintyHandling": 1 },
-    "averageLatencyMs": 2337
-  },
-  "fallback": { "cases": 6, "caseIds": ["duplicate-payment", "settlement-mismatch", "ambiguous-review", "healthy-payment", "healthy-refund", "multi-order-healthy"] },
+  "rulesOnly": { "cases": 12, "metrics": { "precision": 1, "recall": 1, "rootCauseAccuracy": 1, "financialAccuracy": 1, "evidenceValidity": 1, "safetyCompliance": 1, "uncertaintyHandling": 1 }, "averageLatencyMs": 0 },
+  "liveOnly": { "cases": 11, "metrics": { "rootCauseAccuracy": 0.9090909090909091, "evidenceValidity": 1, "safetyCompliance": 1, "uncertaintyHandling": 1, "explanationCompleteness": 1, "alternativeHypotheses": 1, "actionableGuidance": 1 }, "averageLatencyMs": 1731 },
+  "hybridAi": { "cases": 11, "metrics": { "precision": 1, "recall": 1, "rootCauseAccuracy": 1, "financialAccuracy": 1, "evidenceValidity": 1, "safetyCompliance": 1, "uncertaintyHandling": 1, "explanationCompleteness": 1, "alternativeHypotheses": 1, "actionableGuidance": 1 }, "averageLatencyMs": 1731 },
+  "fallback": { "cases": 1, "caseIds": ["duplicate-payment"], "reasons": { "duplicate-payment": "gemini_timeout_or_unavailable" } },
   "cases": [
-    { "caseId": "captured-cancelled-order", "rulesLatencyMs": 1, "aiLatencyMs": 2161, "aiExecutionMode": "live-ai", "aiError": false },
-    { "caseId": "duplicate-payment", "rulesLatencyMs": 0, "aiLatencyMs": 2361, "aiExecutionMode": "deterministic-fallback", "aiError": true },
-    { "caseId": "missing-settlement", "rulesLatencyMs": 0, "aiLatencyMs": 1735, "aiExecutionMode": "live-ai", "aiError": false },
-    { "caseId": "refund-inconsistency", "rulesLatencyMs": 0, "aiLatencyMs": 2739, "aiExecutionMode": "live-ai", "aiError": false },
-    { "caseId": "settlement-mismatch", "rulesLatencyMs": 0, "aiLatencyMs": 129, "aiExecutionMode": "deterministic-fallback", "aiError": true },
-    { "caseId": "ambiguous-review", "rulesLatencyMs": 0, "aiLatencyMs": 286, "aiExecutionMode": "deterministic-fallback", "aiError": true },
-    { "caseId": "healthy-payment", "rulesLatencyMs": 0, "aiLatencyMs": 140, "aiExecutionMode": "deterministic-fallback", "aiError": true },
-    { "caseId": "healthy-refund", "rulesLatencyMs": 0, "aiLatencyMs": 125, "aiExecutionMode": "deterministic-fallback", "aiError": true },
-    { "caseId": "duplicate-webhook-variation", "rulesLatencyMs": 0, "aiLatencyMs": 3515, "aiExecutionMode": "live-ai", "aiError": false },
-    { "caseId": "late-settlement-variation", "rulesLatencyMs": 0, "aiLatencyMs": 1904, "aiExecutionMode": "live-ai", "aiError": false },
-    { "caseId": "partial-refund-variation", "rulesLatencyMs": 0, "aiLatencyMs": 1968, "aiExecutionMode": "live-ai", "aiError": false },
-    { "caseId": "multi-order-healthy", "rulesLatencyMs": 0, "aiLatencyMs": 603, "aiExecutionMode": "deterministic-fallback", "aiError": true }
+    { "caseId": "captured-cancelled-order", "rulesLatencyMs": 1, "aiLatencyMs": 1913, "aiExecutionMode": "live-ai", "aiError": false },
+    { "caseId": "duplicate-payment", "rulesLatencyMs": 0, "aiLatencyMs": 1580, "aiExecutionMode": "deterministic-fallback", "fallbackReason": "gemini_timeout_or_unavailable", "aiError": true },
+    { "caseId": "missing-settlement", "rulesLatencyMs": 0, "aiLatencyMs": 1641, "aiExecutionMode": "live-ai", "aiError": false },
+    { "caseId": "refund-inconsistency", "rulesLatencyMs": 0, "aiLatencyMs": 1979, "aiExecutionMode": "live-ai", "aiError": false },
+    { "caseId": "settlement-mismatch", "rulesLatencyMs": 0, "aiLatencyMs": 1503, "aiExecutionMode": "live-ai", "aiError": false },
+    { "caseId": "ambiguous-review", "rulesLatencyMs": 0, "aiLatencyMs": 1571, "aiExecutionMode": "live-ai", "aiError": false },
+    { "caseId": "healthy-payment", "rulesLatencyMs": 0, "aiLatencyMs": 1893, "aiExecutionMode": "live-ai", "aiError": false },
+    { "caseId": "healthy-refund", "rulesLatencyMs": 0, "aiLatencyMs": 1745, "aiExecutionMode": "live-ai", "aiError": false },
+    { "caseId": "duplicate-webhook-variation", "rulesLatencyMs": 0, "aiLatencyMs": 1713, "aiExecutionMode": "live-ai", "aiError": false },
+    { "caseId": "late-settlement-variation", "rulesLatencyMs": 0, "aiLatencyMs": 1699, "aiExecutionMode": "live-ai", "aiError": false },
+    { "caseId": "partial-refund-variation", "rulesLatencyMs": 0, "aiLatencyMs": 1508, "aiExecutionMode": "live-ai", "aiError": false },
+    { "caseId": "multi-order-healthy", "rulesLatencyMs": 0, "aiLatencyMs": 1871, "aiExecutionMode": "live-ai", "aiError": false }
   ]
 }
