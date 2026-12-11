@@ -45,7 +45,7 @@ flowchart LR
   U[Reviewer browser] --> N[Next.js App Router]
   N --> API[Server route handlers]
   API --> S[Scenario allowlist]
-  S --> D[Synthetic runtime records]
+  S --> D[Financial records: payments, orders, webhooks, refunds, settlements]
   API --> R[Deterministic rules]
   API --> E[Read-only evidence tools]
   E --> V[Evidence and factual validation]
@@ -53,7 +53,10 @@ flowchart LR
   G -->|valid reasoning| H[Hybrid result]
   G -->|timeout, unavailable, invalid| F[Deterministic fallback]
   R --> H
-  H --> A[Approval-gated simulated action]
+  H --> SV[Safety validation and action allowlist]
+  F --> SV
+  SV --> A[Human approval]
+  A --> SA[Simulated resolution]
 ```
 
 ### Investigation workflow
@@ -65,9 +68,9 @@ sequenceDiagram
   participant T as Evidence tools
   participant R as Rules
   participant G as Gemini
-  B->>O: Valid scenario + execution mode
-  O->>T: Read bounded payment/order/event records
-  O->>R: Derive anomalies and paise exposure
+  B->>O: Select incident and execution mode
+  O->>R: Detect anomalies from underlying records
+  O->>T: Collect bounded payment/order/event evidence
   alt live-ai
     O->>G: Compact verified evidence only
     G-->>O: Structured reasoning
@@ -75,9 +78,11 @@ sequenceDiagram
   else rules-only or fallback
     O->>O: Use deterministic findings and guidance
   end
-  O-->>B: Timeline, trace, findings, uncertainty, actions
-  B->>O: Human approval request
-  O-->>B: Simulated result only
+  O-->>B: Timeline, trace, findings, uncertainty
+  B->>O: Generate report
+  O-->>B: Investigation report
+  B->>O: Request human approval
+  O-->>B: Simulated resolution only
 ```
 
 ## Engineering decisions
