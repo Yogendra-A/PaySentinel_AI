@@ -57,8 +57,21 @@ Run validation with `npm run lint`, `npm run typecheck`, `npm test`, and `npm ru
 
 The evaluation page reads the saved benchmark through `GET /api/evaluation` and does not call Gemini. A local-only `POST /api/evaluation/run` performs a fresh benchmark; it is disabled in production.
 
+## Vercel deployment readiness
+
+No deployment was performed in this phase. Configure the project as follows:
+
+1. Import `Yogendra-A/PaySentinel_AI` into Vercel.
+2. Set Root Directory to `web` and Production Branch to `main`.
+3. Keep the detected Next.js framework. `vercel.json` sets `npm ci`, `npm run build`, and bounded route durations.
+4. Add these Production environment variables in Vercel Project Settings → Environment Variables: `GEMINI_API_KEY` (secret value), `GEMINI_MODEL=gemini-2.5-flash`, `GEMINI_MAX_OUTPUT_TOKENS=1600`, and `INVESTIGATION_TIMEOUT_MS=9000`. Do not create any `NEXT_PUBLIC_GEMINI_*` variable.
+5. In Vercel Firewall/WAF, add distributed IP-based rate limits before making the project public: `/api/investigate` at 20 requests per 5 minutes per IP, and `/api/report`, `/api/approve-resolution`, and `/api/evaluation` at 60 requests per 5 minutes per IP. Enable bot protection if available. These controls are required because the in-process limiter is only a best-effort second layer on distributed Vercel instances.
+6. After deployment, anonymously verify the dashboard, all 12 scenario selections, one rules-only investigation, one live/fallback investigation, evidence display, simulated approval, report download, `/evaluation`, and 429 behavior under the firewall rule.
+
+The 12-case benchmark is a small fixed synthetic evaluation corpus, not a production accuracy or latency claim. Live AI results are sampled measurements and can vary with provider availability, model changes, quota, and network conditions.
+
 ## Security and production limitations
 
-Credentials are server-only, `.env` and `.env.local` are ignored, requests use fixed scenario/mode allowlists, bodies are bounded, Gemini output is capped, and investigations have timeouts. A best-effort process-local limiter is included, but Vercel instances are distributed. Before deployment, configure Vercel Firewall/WAF or a distributed rate-limit provider. No database or persistent rate-limit store is included.
+Credentials are server-only, `.env` and `.env.local` are ignored, requests use fixed scenario/mode allowlists, bodies are bounded, Gemini output is capped, and investigations have timeouts. Distributed Vercel Firewall/WAF rate limits are a deployment prerequisite; the in-process limiter is only a second layer. No database or persistent rate-limit store is included.
 
 Security audit for Phase 4 found no exposed credentials in tracked files or Git history. The only generic secret-pattern match was the harmless `queue-microtask` package version in `package-lock.json`.
